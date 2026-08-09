@@ -1,6 +1,6 @@
 {
     "name": "Audiosina ColorRandomizer",
-    "author": "Sina Siadat",
+    "author": "Audiosina",
     "entry": "dist/extension.js",
     "version": "1.0.0",
     "minimumApiVersion": "1.0.0"
