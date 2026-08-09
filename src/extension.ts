@@ -20,7 +20,7 @@ const COMMAND_ID = "audiosina.colorrandomizer.randomize";
 const MENU_TITLE = "Randomize Clip Colors...";
 
 const DIALOG_WIDTH = 300;
-const DIALOG_HEIGHT = 250;
+const DIALOG_HEIGHT = 290;
 
 /**
  * Adds a throwaway "Probe clip palette" menu item. Flip on to discover which
@@ -49,19 +49,15 @@ export function activate(activation: ActivationContext) {
   const context = initialize(activation, "1.0.0");
 
   context.commands.registerCommand(COMMAND_ID, async (arg: unknown) => {
-    // Resolved up front only to size the dialog's label and to skip opening it
-    // at all when there is nothing to recolour.
-    const selectedCount = collectClips(context, arg).length;
-    if (selectedCount === 0) {
+    // Resolved up front only so the dialog does not open on an empty selection.
+    if (collectClips(context, arg).length === 0) {
       console.log("Randomize Clip Colors: no clips in the selection.");
       return;
     }
 
-    const html = dialogHtml.replace("__CLIP_COUNT__", String(selectedCount));
-
     let server: DialogServer | undefined;
     try {
-      server = await startDialogServer(html, {
+      server = await startDialogServer(dialogHtml, {
         // Called per press, with the dialog still open.
         onRandomize: async (mode) => {
           // Re-resolved every press: handles are invalidated by moving a clip,
