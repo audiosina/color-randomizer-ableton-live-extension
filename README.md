@@ -1,6 +1,27 @@
 # sina-random-clipcolor-extension
 
-An Ableton Live extension built with `@ableton-extensions/sdk`.
+An Ableton Live extension that gives selected audio and MIDI clips random
+colours.
+
+## What it does
+
+Adds a **Randomize Clip Colors** context-menu item. Right-click and every clip
+covered by the selection gets its own vivid random colour, as a single undo step.
+
+It is registered on all the surfaces that can carry a clip selection:
+
+| Scope | Right-click target |
+| --- | --- |
+| `ClipSlotSelection` | selected clip slots in Session view |
+| `AudioClip` / `MidiClip` | a single clip |
+| `AudioTrack.ArrangementSelection` / `MidiTrack.ArrangementSelection` | a time selection in Arrangement view |
+
+In Arrangement view every clip overlapping the time selection is included, across
+both the track's own clips and its take lanes.
+
+Colours are generated in HSV with hues walking by the golden-ratio conjugate, so
+a batch comes out visibly distinct rather than clustered. Live snaps whatever is
+written to the nearest entry of its own clip palette.
 
 ## Get Started
 
