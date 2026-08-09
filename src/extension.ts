@@ -12,9 +12,22 @@ import {
 } from "@ableton-extensions/sdk";
 
 import { createColorGenerator } from "./color.js";
+import dialogHtml from "./dialog.html";
+import { probePalette } from "./palette-probe.js";
+import { startDialogServer, type DialogServer } from "./server.js";
 
 const COMMAND_ID = "audiosina.colorrandomizer.randomize";
-const MENU_TITLE = "Randomize Clip Colors";
+const MENU_TITLE = "Randomize Clip Colors...";
+
+const DIALOG_WIDTH = 300;
+const DIALOG_HEIGHT = 250;
+
+/**
+ * Adds a throwaway "Probe clip palette" menu item. Flip on to discover which
+ * colours Live's palette really holds, run it once on a spare clip, then flip
+ * back off so it stays out of the menu.
+ */
+const PALETTE_PROBE = false;
 
 /**
  * The surfaces the action is offered on, kept to the minimum that still covers
@@ -35,24 +48,47 @@ const SCOPES: ContextMenuScope<"1.0.0">[] = [
 export function activate(activation: ActivationContext) {
   const context = initialize(activation, "1.0.0");
 
-  context.commands.registerCommand(COMMAND_ID, (arg: unknown) => {
-    const clips = collectClips(context, arg);
-
-    if (clips.length === 0) {
+  context.commands.registerCommand(COMMAND_ID, async (arg: unknown) => {
+    // Resolved up front only to size the dialog's label and to skip opening it
+    // at all when there is nothing to recolour.
+    const selectedCount = collectClips(context, arg).length;
+    if (selectedCount === 0) {
       console.log("Randomize Clip Colors: no clips in the selection.");
       return;
     }
 
-    const nextColor = createColorGenerator();
+    const html = dialogHtml.replace("__CLIP_COUNT__", String(selectedCount));
 
-    // Property sets are synchronous, so the whole batch fits in one undo step.
-    context.withinTransaction(() => {
-      for (const clip of clips) {
-        clip.color = nextColor(clip.color);
-      }
-    });
+    let server: DialogServer | undefined;
+    try {
+      server = await startDialogServer(html, {
+        // Called per press, with the dialog still open.
+        onRandomize: async (mode) => {
+          // Re-resolved every press: handles are invalidated by moving a clip,
+          // so anything captured when the dialog opened could be stale.
+          const clips = collectClips(context, arg);
+          const nextColor = createColorGenerator(mode);
 
-    console.log(`Randomize Clip Colors: recoloured ${clips.length} clip(s).`);
+          // Property sets are synchronous, so a press is one undo step.
+          context.withinTransaction(() => {
+            for (const clip of clips) {
+              clip.color = nextColor(clip.color);
+            }
+          });
+
+          console.log(
+            `Randomize Clip Colors: recoloured ${clips.length} clip(s) as ${mode}.`,
+          );
+          return { ok: true, count: clips.length };
+        },
+      });
+
+      await context.ui.showModalDialog(server.url, DIALOG_WIDTH, DIALOG_HEIGHT);
+    } catch (error) {
+      console.error("Randomize Clip Colors: dialog failed:", error);
+    } finally {
+      server?.close();
+    }
   });
 
   for (const scope of SCOPES) {
@@ -61,6 +97,18 @@ export function activate(activation: ActivationContext) {
       .catch((error) =>
         console.error(`Failed to register menu action for ${scope}:`, error),
       );
+  }
+
+  if (PALETTE_PROBE) {
+    const probeId = `${COMMAND_ID}.probe`;
+    context.commands.registerCommand(probeId, (arg: unknown) => {
+      const [clip] = collectClips(context, arg);
+      if (clip) probePalette(context, clip);
+      else console.log("Probe clip palette: select a clip first.");
+    });
+    context.ui
+      .registerContextMenuAction("ClipSlotSelection", "Probe clip palette", probeId)
+      .catch((error) => console.error("Failed to register probe:", error));
   }
 }
 

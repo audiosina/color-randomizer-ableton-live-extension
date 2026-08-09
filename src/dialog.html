@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Randomize Clip Colors</title>
+    <style>
+      :root {
+        --bg: #4e4e4e;
+        --panel: #383838;
+        --accent: #ffa500;
+        --text: #ffffff;
+        --muted: #bdbdbd;
+        --border: #2c2c2c;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+        font-size: 12px;
+        margin: 0;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: 100vh;
+        user-select: none;
+      }
+
+      h1 {
+        font-size: 12px;
+        font-weight: 600;
+        margin: 0;
+        letter-spacing: 0.02em;
+      }
+
+      .count {
+        color: var(--muted);
+        font-weight: 400;
+      }
+
+      fieldset {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 3px;
+        margin: 0;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      legend {
+        color: var(--muted);
+        padding: 0 4px;
+        text-transform: uppercase;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+      }
+
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        line-height: 1.6;
+      }
+
+      .swatches {
+        display: flex;
+        gap: 3px;
+        margin-left: auto;
+      }
+
+      .swatch {
+        width: 13px;
+        height: 13px;
+        border-radius: 2px;
+        border: 1px solid var(--border);
+      }
+
+      .actions {
+        margin-top: auto;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .status {
+        color: var(--muted);
+        margin-right: auto;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      button {
+        font: inherit;
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        padding: 6px 14px;
+        cursor: pointer;
+        background: var(--panel);
+        color: var(--text);
+      }
+
+      button.primary {
+        background: var(--accent);
+        color: #000;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      button:focus-visible {
+        outline: 1px solid var(--accent);
+        outline-offset: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Randomize <span class="count" id="count"></span></h1>
+
+    <fieldset>
+      <legend>Palette</legend>
+
+      <label>
+        <input type="radio" name="mode" value="colorful" checked />
+        Colorful
+        <span class="swatches">
+          <span class="swatch" style="background: #e6483c"></span>
+          <span class="swatch" style="background: #4cc3e0"></span>
+          <span class="swatch" style="background: #8ad14b"></span>
+        </span>
+      </label>
+
+      <label>
+        <input type="radio" name="mode" value="pastel" />
+        Pastel
+        <span class="swatches">
+          <span class="swatch" style="background: #f5c2bd"></span>
+          <span class="swatch" style="background: #bfe4f2"></span>
+          <span class="swatch" style="background: #d3edb8"></span>
+        </span>
+      </label>
+
+      <label>
+        <input type="radio" name="mode" value="deep" />
+        Deep
+        <span class="swatches">
+          <span class="swatch" style="background: #7a2620"></span>
+          <span class="swatch" style="background: #1f5c6e"></span>
+          <span class="swatch" style="background: #3f6b23"></span>
+        </span>
+      </label>
+
+      <label>
+        <input type="radio" name="mode" value="soft" />
+        Soft
+        <span class="swatches">
+          <span class="swatch" style="background: #d8cfc4"></span>
+          <span class="swatch" style="background: #cfd8d4"></span>
+          <span class="swatch" style="background: #e2dcc9"></span>
+        </span>
+      </label>
+    </fieldset>
+
+    <div class="actions">
+      <span class="status" id="status"></span>
+      <button type="button" id="done">Done</button>
+      <button type="button" class="primary" id="randomize">Randomize</button>
+    </div>
+
+    <script>
+      // Inlined by the extension when the page is served.
+      const clipCount = Number("__CLIP_COUNT__");
+      document.getElementById("count").textContent =
+        clipCount === 1 ? "1 clip" : clipCount + " clips";
+
+      function sendMessage(message) {
+        if (window.webkit?.messageHandlers?.live) {
+          window.webkit.messageHandlers.live.postMessage(message);
+        } else if (window.chrome?.webview) {
+          window.chrome.webview.postMessage(message);
+        }
+      }
+
+      function closeWithResult(result) {
+        sendMessage({
+          method: "close_and_send",
+          params: [JSON.stringify(result)],
+        });
+      }
+
+      const randomizeButton = document.getElementById("randomize");
+      const status = document.getElementById("status");
+      let inFlight = false;
+
+      // Served over http://localhost, so the page can call the extension and
+      // stay open. Only closing goes through the close_and_send bridge.
+      async function randomize() {
+        if (inFlight) return;
+        inFlight = true;
+        randomizeButton.disabled = true;
+
+        const mode = document.querySelector("input[name=mode]:checked").value;
+        try {
+          const response = await fetch(
+            "/randomize?mode=" + encodeURIComponent(mode),
+          );
+          const result = await response.json();
+          status.textContent = result.ok
+            ? "Recolored " + result.count
+            : result.detail || "Failed";
+        } catch (error) {
+          status.textContent = "Not connected";
+        } finally {
+          inFlight = false;
+          randomizeButton.disabled = false;
+        }
+      }
+
+      function done() {
+        closeWithResult({ done: true });
+      }
+
+      randomizeButton.addEventListener("click", randomize);
+      document.getElementById("done").addEventListener("click", done);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") randomize();
+        if (event.key === "Escape") done();
+      });
+
+      randomizeButton.focus();
+    </script>
+  </body>
+</html>

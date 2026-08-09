@@ -14,4 +14,7 @@ await esbuild.build({
   logLevel: "info",
   minify: production,
   sourcemap: !production,
+  // The dialog is inlined into the bundle as a string, so packaging stays a
+  // single file with no extra assets to ship.
+  loader: { ".html": "text" },
 });
