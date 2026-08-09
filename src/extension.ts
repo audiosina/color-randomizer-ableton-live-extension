@@ -9,23 +9,25 @@ import {
   type ClipSlotSelection,
   type ContextMenuScope,
   type ExtensionContext,
-  type Handle,
 } from "@ableton-extensions/sdk";
 
 import { createColorGenerator } from "./color.js";
 
-const COMMAND_ID = "sina-random-clipcolor.randomize";
+const COMMAND_ID = "audiosina.colorrandomizer.randomize";
 const MENU_TITLE = "Randomize Clip Colors";
 
 /**
- * Every surface the action is offered on. Live routes a right-click to exactly
- * one scope, and the payload differs per scope: object scopes pass the clicked
- * object's handle, selection scopes pass a structure.
+ * The surfaces the action is offered on, kept to the minimum that still covers
+ * both views. Live renders an item for *every* matching scope, so registering
+ * the single-clip scopes alongside `ClipSlotSelection` put duplicate entries in
+ * the Session view menu. `ClipSlotSelection` already covers a lone clicked clip,
+ * since clicking one selects its slot.
+ *
+ * The two arrangement scopes are not redundant: each decides whether the item
+ * appears when right-clicking that track type. Both receive the whole selection.
  */
 const SCOPES: ContextMenuScope<"1.0.0">[] = [
   "ClipSlotSelection",
-  "AudioClip",
-  "MidiClip",
   "AudioTrack.ArrangementSelection",
   "MidiTrack.ArrangementSelection",
 ];
@@ -67,12 +69,6 @@ function collectClips(
   context: ExtensionContext<"1.0.0">,
   arg: unknown,
 ): Clip<"1.0.0">[] {
-  if (isHandle(arg)) {
-    // "AudioClip" / "MidiClip": the clicked clip itself.
-    const object = context.getObjectFromHandle(arg, DataModelObject);
-    return object instanceof Clip ? [object] : [];
-  }
-
   if (isClipSlotSelection(arg)) {
     return arg.selected_clip_slots
       .map((handle) => context.getObjectFromHandle(handle, DataModelObject))
@@ -129,10 +125,6 @@ function overlaps(clip: Clip<"1.0.0">, start: number, end: number): boolean {
   return end > start
     ? clip.startTime < end && clip.endTime > start
     : clip.startTime <= start && clip.endTime > start;
-}
-
-function isHandle(value: unknown): value is Handle {
-  return typeof value === "object" && value !== null && "id" in value;
 }
 
 function isClipSlotSelection(value: unknown): value is ClipSlotSelection {

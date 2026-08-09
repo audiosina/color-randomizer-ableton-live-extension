@@ -1,5 +1,5 @@
 {
-  "name": "sina-random-clipcolor-extension",
+  "name": "audiosina-colorrandomizer",
   "version": "1.0.0",
   "main": "dist/extension.js",
   "engines": {

@@ -3,7 +3,7 @@
  *
  * `Clip.color` is a single integer in `0xRRGGBB` form. Live only stores colours
  * from its own fixed clip palette, so whatever we write is snapped to the
- * nearest palette entry — we generate vivid colours so the snap lands somewhere
+ * nearest palette entry. We generate vivid colours so that snap lands somewhere
  * sensible rather than on a muddy neutral.
  *
  * Hues walk by the golden-ratio conjugate instead of being drawn independently,
