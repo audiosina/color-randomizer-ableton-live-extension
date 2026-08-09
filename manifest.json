@@ -1,0 +1,7 @@
+{
+    "name": "sina-random-clipcolor-extension",
+    "author": "Sina Siadat",
+    "entry": "dist/extension.js",
+    "version": "1.0.0",
+    "minimumApiVersion": "1.0.0"
+}
