@@ -10,6 +10,7 @@
  * Bound to loopback and started per dialog, so nothing is listening while the
  * dialog is closed.
  */
+import type * as ChildProcessModule from "node:child_process";
 import type * as HttpModule from "node:http";
 import type * as UrlModule from "node:url";
 
@@ -27,6 +28,38 @@ export interface RandomizeResult {
   /** How many clips were recoloured, for the page to report back. */
   count: number;
   detail?: string;
+}
+
+/** Where the title in the dialog points. Never taken from the request. */
+const SITE_URL = "https://audiosina.com";
+
+/**
+ * Opens the site in the user's browser.
+ *
+ * The dialog is a webview with nowhere to put a second page, and following a
+ * link inside it would replace the dialog itself, so the click is handed to the
+ * system opener instead.
+ */
+function openSite(): void {
+  const { spawn } =
+    loadModule<typeof ChildProcessModule>("node:child_process");
+
+  const [command, args] =
+    process.platform === "darwin"
+      ? ["open", [SITE_URL]]
+      : process.platform === "win32"
+        ? // The empty string is the window title `start` would otherwise take
+          // from the URL.
+          ["cmd", ["/c", "start", "", SITE_URL]]
+        : ["xdg-open", [SITE_URL]];
+
+  const child = spawn(command, args, { detached: true, stdio: "ignore" });
+  child.on("error", (error) => {
+    console.error("[colorrandomizer] could not open the site:", error);
+  });
+  // So a browser that has to cold start does not keep Live's host process
+  // waiting on it.
+  child.unref();
 }
 
 export interface DialogHandlers {
@@ -62,6 +95,12 @@ export async function startDialogServer(
             "Cache-Control": "no-store",
           });
           response.end(html);
+          return;
+        }
+
+        if (url.pathname === "/site") {
+          openSite();
+          json(200, { ok: true });
           return;
         }
 

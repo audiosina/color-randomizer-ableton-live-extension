@@ -33,6 +33,24 @@
         border-bottom: 2px solid #000;
       }
 
+      /* The whole title is the link, so it keeps the heading's own look until
+         it is pointed at. */
+      h1 a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      h1 a:hover,
+      h1 a:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      h1 a:focus-visible {
+        outline: 2px solid #000;
+        outline-offset: 2px;
+      }
+
       button {
         font: inherit;
         font-weight: 800;
@@ -91,7 +109,11 @@
     </style>
   </head>
   <body>
-    <h1>Audiosina Randomize Clip Colors</h1>
+    <h1>
+      <a href="https://audiosina.com" id="site"
+        >Audiosina Randomize Clip Colors</a
+      >
+    </h1>
 
     <button type="button" class="palette" data-mode="colorful">
       Colorful
@@ -147,6 +169,17 @@
           inFlight = false;
         }
       }
+
+      // The dialog webview has no second window to open, and letting the click
+      // through would navigate the dialog away, so the server opens the site in
+      // the user's browser instead. The href stays for the status text and for
+      // opening the page in a browser during development.
+      document.getElementById("site").addEventListener("click", (event) => {
+        event.preventDefault();
+        fetch("/site").catch((error) => {
+          console.error("opening the site failed:", error);
+        });
+      });
 
       for (const button of document.querySelectorAll(".palette")) {
         button.addEventListener("click", () => randomize(button.dataset.mode));
